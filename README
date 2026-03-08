@@ -3,6 +3,8 @@
 This project includes:
 - A FastAPI backend (`backend/`)
 - A SvelteKit frontend (`frontend/`)
+- Redis for cache/session-related storage
+- PostgreSQL (psql) as the main relational database
 - Docker Compose setup for development and production-like runs
 
 ## Requirements
@@ -53,18 +55,18 @@ make
 - `make migrate-prod`: Apply backend migrations inside `prod`.
 - `make ssh-prod`: Open a shell in `prod`.
 
-## Production Database/Redis Options
+## Production Database and Redis Options
 
 Production can work in two ways:
 
-1. Use database and redis from this project
+1. Use PostgreSQL and Redis from this project
 
 ```bash
 docker compose up -d db redis
 make prod
 ```
 
-2. Use external database and redis
+2. Use external PostgreSQL and Redis
 
 Set the connection URLs in `.env` to external services:
 - `URL_DB`
