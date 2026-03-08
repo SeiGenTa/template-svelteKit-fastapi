@@ -7,7 +7,7 @@ from fastapi.params import Form, Query
 
 from src.utils.jwt_depends import get_jwt_username
 from src.models.users import User
-from src.routes.auth.forms import LoginForm
+from src.routes.auth.forms import LoginForm, RefreshTokenForm
 from src.db import get_session, redis_client
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import select
@@ -48,7 +48,7 @@ async def login(user: LoginForm, session=Depends(get_session)):
 
     jwt, reset_jwt = User.generate_jwt(db_result.username, db_result.hashed_password)
     redis_client.set(f"jwt:{db_result.username}", reset_jwt, 3600*24)  # Guardamos el JWT en Redis con expiración
-
+    print(f"Generated JWT for {db_result.username}: {reset_jwt}")  # Debug log para verificar el JWT generado
 
     return {"message": "Login successful", "user_data": {
         "id": db_result.id,
@@ -123,12 +123,16 @@ def get_user(user: UserData = Depends(get_jwt_username)):
     """
     return {"id": user.id, "username": user.username}
 
+
+
 @router.post("/refresh")
-def refresh_token(refresh_token: Annotated[str, Form()], session=Depends(get_session)):
+def refresh_token(data: RefreshTokenForm, session=Depends(get_session)):
     """
     Endpoint that return a new JWT token for the user, if the user exist, otherwise return a 404 error.
     """
+    refresh_token = data.refresh_token
     secret_key = environ.get("JWT_SECRET_KEY", "your_secret_key")
+    print("Received refresh token:", refresh_token)  # Debug log para verificar el token recibido
 
     try:
         payload = jwt.decode(refresh_token, secret_key, algorithms=["HS256"])
@@ -169,6 +173,7 @@ def refresh_token(refresh_token: Annotated[str, Form()], session=Depends(get_ses
         if isinstance(stored_refresh, (bytes, bytearray))
         else str(stored_refresh)
     )
+    print("Stored refresh token:", stored_refresh_str)  # Debug log para verificar el token almacenado
     if stored_refresh_str != refresh_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

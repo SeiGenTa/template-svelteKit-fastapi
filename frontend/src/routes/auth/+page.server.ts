@@ -1,7 +1,8 @@
-import { fail, redirect, type Actions, type ServerLoad } from "@sveltejs/kit";
+import { fail, redirect, type Actions } from "@sveltejs/kit";
 import { env } from "$env/dynamic/private";
+import type { PageServerLoad } from "./$types";
 
-export const load: ServerLoad = async () => {
+export const load: PageServerLoad = async () => {
     return {}
 }
 
@@ -12,7 +13,7 @@ interface loginResponse {
         username: string,
         email: string,
         jwt: string,
-        reset_jst: string
+        reset_jwt: string
     }
 }
 
@@ -35,7 +36,7 @@ export const actions = {
         const result: loginResponse = await response.json();
         //JWT is valid for 1 hour and JWT refresh token is valid for 24 hours, so we set the cookie to expire in 24 hours
         cookies.set("jwt", result.user_data.jwt, {path: "/", httpOnly: true, maxAge: 60 * 60});
-        cookies.set("reset_jwt", result.user_data.reset_jst, {path: "/", httpOnly: true, maxAge: 60 * 60 * 24});
+        cookies.set("refresh_jwt", result.user_data.reset_jwt, {path: "/", httpOnly: true, maxAge: 60 * 60 * 24});
         return redirect(302, "/");
     },
     logout: async ({ cookies }) => {
